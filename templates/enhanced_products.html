@@ -1,0 +1,838 @@
+{% extends "base.html" %}
+
+{% block title %}Products - ShopSmart{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Hero Section */
+    .hero-section {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(168, 85, 247, 0.9)),
+                    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+        padding: 3rem 0;
+        margin: -2rem -15px 2rem -15px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .filter-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .filter-pill {
+        padding: 0.5rem 1.25rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 25px;
+        background: white;
+        color: #6b7280;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .filter-pill:hover, .filter-pill.active {
+        border-color: var(--primary-color);
+        background: var(--primary-color);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Recommendations Section */
+    .recommendations-section {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .section-title {
+        color: var(--dark-color);
+        font-weight: 700;
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .ai-badge {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    /* Product Grid */
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 2rem;
+        margin-top: 2rem;
+    }
+
+    .product-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        transition: all 0.4s ease;
+        position: relative;
+        cursor: pointer;
+        border: 2px solid transparent;
+    }
+
+    .product-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .product-image {
+        position: relative;
+        height: 220px;
+        background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .product-image::before {
+        content: '📦';
+        font-size: 4rem;
+        opacity: 0.3;
+        position: absolute;
+    }
+
+    .product-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+    .product-card:hover .product-image img {
+        transform: scale(1.05);
+    }
+
+    .product-actions {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        opacity: 0;
+        transform: translateX(20px);
+        transition: all 0.3s ease;
+        z-index: 10;
+    }
+
+    .product-card:hover .product-actions {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    .action-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        color: #6b7280;
+    }
+
+    .action-btn:hover {
+        transform: scale(1.1);
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .action-btn.liked {
+        background: #ef4444;
+        color: white;
+    }
+
+    .product-info {
+        padding: 1.5rem;
+    }
+
+    .product-category {
+        font-size: 0.8rem;
+        color: var(--primary-color);
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--dark-color);
+        margin-bottom: 0.75rem;
+    }
+
+   .product-description {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    line-height: 1.5;
+    display: -webkit-box;
+    display: box; /* Standard fallback */
+    -webkit-line-clamp: 2;
+    line-clamp: 2; /* Add standard version */
+    -webkit-box-orient: vertical;
+    box-orient: vertical; /* Optional: standard version */
+    overflow: hidden;
+}
+
+
+    .product-price {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--success-color);
+        margin-bottom: 1rem;
+    }
+
+    .product-footer {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .btn-cart {
+        flex: 1;
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        color: white;
+        border: none;
+        padding: 0.75rem;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .btn-cart:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        color: white;
+    }
+
+    .btn-view {
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--primary-color);
+        color: var(--primary-color);
+        background: transparent;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .btn-view:hover {
+        background: var(--primary-color);
+        color: white;
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+
+    /* Product Modal */
+    .modal-content {
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        color: white;
+        border: none;
+        padding: 1.5rem 2rem;
+    }
+
+    .modal-header .btn-close {
+        filter: invert(1);
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .product-modal-image {
+        height: 300px;
+        background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+
+    .product-modal-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .modal-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 2px solid #f3f4f6;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-muted);
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    @media (max-width: 768px) {
+        .hero-section {
+            margin: -1rem -15px 2rem -15px;
+            padding: 2rem 0;
+        }
+
+        .product-grid {
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold mb-3">
+                    Discover Your Perfect Products
+                </h1>
+                <p class="lead mb-4">
+                    Powered by AI recommendations tailored just for you
+                </p>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="ai-badge">
+                        <i class="fas fa-robot me-1"></i>
+                        AI Powered
+                    </div>
+                    <span class="text-white-50">|</span>
+                    <small>{{ products|length }} products available</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="filter-section">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <h5 class="mb-0 fw-bold">
+                <i class="fas fa-filter me-2 text-primary"></i>
+                Filter Products
+            </h5>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <small class="text-muted">
+                {% if search_query %}
+                    Showing results for "<strong>{{ search_query }}</strong>"
+                {% else %}
+                    Showing all products
+                {% endif %}
+            </small>
+        </div>
+    </div>
+    
+    <div class="filter-pills">
+        <a href="{{ url_for('products') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'all' else '' }}">
+            <i class="fas fa-th-large me-1"></i>All Categories
+        </a>
+        <a href="{{ url_for('products', category='Electronics') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'Electronics' else '' }}">
+            <i class="fas fa-laptop me-1"></i>Electronics
+        </a>
+        <a href="{{ url_for('products', category='Sports') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'Sports' else '' }}">
+            <i class="fas fa-running me-1"></i>Sports
+        </a>
+        <a href="{{ url_for('products', category='Appliances') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'Appliances' else '' }}">
+            <i class="fas fa-blender me-1"></i>Appliances
+        </a>
+        <a href="{{ url_for('products', category='Books') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'Books' else '' }}">
+            <i class="fas fa-book me-1"></i>Books
+        </a>
+        <a href="{{ url_for('products', category='Home') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'Home' else '' }}">
+            <i class="fas fa-home me-1"></i>Home
+        </a>
+        <a href="{{ url_for('products', category='Fashion') }}" 
+           class="filter-pill {{ 'active' if category_filter == 'Fashion' else '' }}">
+            <i class="fas fa-tshirt me-1"></i>Fashion
+        </a>
+    </div>
+</div>
+
+<!-- Recommendations Section -->
+{% if recommendations %}
+<div class="recommendations-section">
+    <div class="section-title">
+        <i class="fas fa-magic text-success"></i>
+        <span>Recommended for You</span>
+        <div class="ai-badge">AI Curated</div>
+    </div>
+    <p class="text-muted mb-0">Based on your preferences and behavior</p>
+    
+    <div class="product-grid">
+        {% for product in recommendations %}
+        <div class="product-card" data-product-id="{{ product.id }}">
+            <div class="product-image">
+                <img src="{{ product.image_url }}" alt="{{ product.name }}" 
+                     onerror="this.style.display='none'">
+            </div>
+            
+            <div class="product-actions">
+                <button class="action-btn like-btn {{ 'liked' if product.id in liked_products else '' }}" 
+                        data-product-id="{{ product.id }}" 
+                        title="Add to Favorites">
+                    <i class="fas fa-heart"></i>
+                </button>
+                <button class="action-btn view-btn" 
+                        data-product-id="{{ product.id }}"
+                        title="Quick View">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+            
+            <div class="product-info">
+                <div class="product-category">{{ product.category }}</div>
+                <h5 class="product-name">{{ product.name }}</h5>
+                <p class="product-description">{{ product.description }}</p>
+                <div class="product-price">${{ "%.2f"|format(product.price) }}</div>
+                
+                <div class="product-footer">
+                    <button class="btn-cart" data-product-id="{{ product.id }}">
+                        <i class="fas fa-cart-plus me-2"></i>
+                        Add to Cart
+                    </button>
+                    <button class="btn-view" data-product-id="{{ product.id }}">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- All Products Section -->
+<div class="section-title">
+    <i class="fas fa-shopping-bag text-primary"></i>
+    <span>
+        {% if search_query %}
+            Search Results
+        {% elif category_filter != 'all' %}
+            {{ category_filter }} Products
+        {% else %}
+            All Products
+        {% endif %}
+    </span>
+    <small class="ms-auto text-muted">({{ products|length }} items)</small>
+</div>
+
+{% if products %}
+<div class="product-grid" id="allProducts">
+    {% for product in products %}
+    <div class="product-card" data-product-id="{{ product.id }}">
+        <div class="product-image">
+            <img src="{{ product.image_url }}" alt="{{ product.name }}" 
+                 onerror="this.style.display='none'">
+        </div>
+        
+        <div class="product-actions">
+            <button class="action-btn like-btn {{ 'liked' if product.id in liked_products else '' }}" 
+                    data-product-id="{{ product.id }}"
+                    title="Add to Favorites">
+                <i class="fas fa-heart"></i>
+            </button>
+            <button class="action-btn view-btn" 
+                    data-product-id="{{ product.id }}"
+                    title="Quick View">
+                <i class="fas fa-eye"></i>
+            </button>
+        </div>
+        
+        <div class="product-info">
+            <div class="product-category">{{ product.category }}</div>
+            <h5 class="product-name">{{ product.name }}</h5>
+            <p class="product-description">{{ product.description }}</p>
+            <div class="product-price">${{ "%.2f"|format(product.price) }}</div>
+            
+            <div class="product-footer">
+                <button class="btn-cart" data-product-id="{{ product.id }}">
+                    <i class="fas fa-cart-plus me-2"></i>
+                    Add to Cart
+                </button>
+                <button class="btn-view" data-product-id="{{ product.id }}">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-search"></i>
+    <h3>No products found</h3>
+    <p>Try adjusting your search or filter criteria</p>
+    <a href="{{ url_for('products') }}" class="btn btn-primary">
+        <i class="fas fa-arrow-left me-2"></i>View All Products
+    </a>
+</div>
+{% endif %}
+
+<!-- Product Modal -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-shopping-bag me-2"></i>
+                    Product Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="product-modal-image" id="modalProductImage">
+                            <!-- Product image will be loaded here -->
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div id="modalProductDetails">
+                            <!-- Product details will be loaded here -->
+                        </div>
+                        
+                        <div class="modal-actions">
+                            <button class="btn btn-outline-danger flex-fill" id="modalLikeBtn">
+                                <i class="fas fa-heart me-2"></i>
+                                <span>Like</span>
+                            </button>
+                            <button class="btn btn-primary flex-fill" id="modalCartBtn">
+                                <i class="fas fa-cart-plus me-2"></i>
+                                Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables
+let currentProductId = null;
+
+// Product action functions
+function handleLikeClick(productId) {
+    console.log('Like clicked for product:', productId);
+    
+    fetch('/product_action', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ 
+            product_id: parseInt(productId), 
+            action: 'like' 
+        })
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.status === 'success') {
+            // Toggle all like buttons for this product
+            const likeBtns = document.querySelectorAll(`[data-product-id="${productId}"].like-btn`);
+            likeBtns.forEach(btn => {
+                btn.classList.toggle('liked');
+            });
+            
+            showToast(data.message, 'success');
+            updateCounts();
+        } else {
+            showToast(data.message || 'Failed to update favorites', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Like error:', error);
+        showToast('Failed to update favorites. Please try again.', 'error');
+    });
+}
+
+function handleCartClick(productId) {
+    console.log('Cart clicked for product:', productId);
+    
+    fetch('/product_action', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ 
+            product_id: parseInt(productId), 
+            action: 'cart' 
+        })
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.status === 'success') {
+            showToast(data.message, 'success');
+            updateCounts();
+            
+            // Visual feedback for cart buttons
+            const cartBtns = document.querySelectorAll(`[data-product-id="${productId}"].btn-cart`);
+            cartBtns.forEach(btn => {
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check me-2"></i>Added!';
+                btn.style.background = '#10b981';
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.style.background = '';
+                }, 2000);
+            });
+        } else {
+            showToast(data.message || 'Failed to add to cart', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Cart error:', error);
+        showToast('Failed to add to cart. Please try again.', 'error');
+    });
+}
+
+function handleViewClick(productId) {
+    console.log('View clicked for product:', productId);
+    
+    // Track view action
+    fetch('/product_action', {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ 
+            product_id: parseInt(productId), 
+            action: 'view' 
+        })
+    }).catch(error => console.error('View tracking error:', error));
+    
+    // Open modal
+    openProductModal(productId);
+}
+
+function handleCardClick(productId, event) {
+    // Don't open modal if clicking on buttons
+    if (event.target.closest('.product-actions') || 
+        event.target.closest('.product-footer') ||
+        event.target.closest('button')) {
+        return;
+    }
+    
+    console.log('Card clicked for product:', productId);
+    handleViewClick(productId);
+}
+
+function openProductModal(productId) {
+    console.log('Opening modal for product:', productId);
+    currentProductId = productId;
+    
+    const productCard = document.querySelector(`[data-product-id="${productId}"]`);
+    if (!productCard) {
+        console.error('Product card not found');
+        showToast('Product not found', 'error');
+        return;
+    }
+    
+    try {
+        // Get product data from card
+        const name = productCard.querySelector('.product-name')?.textContent || 'Unknown';
+        const price = productCard.querySelector('.product-price')?.textContent || '$0.00';
+        const description = productCard.querySelector('.product-description')?.textContent || 'No description';
+        const category = productCard.querySelector('.product-category')?.textContent || 'Uncategorized';
+        const image = productCard.querySelector('.product-image img');
+        
+        // Update modal image
+        const modalImage = document.getElementById('modalProductImage');
+        if (image && image.style.display !== 'none') {
+            modalImage.innerHTML = `<img src="${image.src}" alt="${name}">`;
+        } else {
+            modalImage.innerHTML = '<div class="text-center"><i class="fas fa-image fa-3x text-muted"></i></div>';
+        }
+        
+        // Update modal details
+        document.getElementById('modalProductDetails').innerHTML = `
+            <div class="product-category text-primary fw-bold mb-2">${category}</div>
+            <h3 class="fw-bold mb-3">${name}</h3>
+            <p class="text-muted mb-4">${description}</p>
+            <div class="product-price fs-2 fw-bold text-success mb-4">${price}</div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="badge bg-success">In Stock</div>
+                <small class="text-muted">Free shipping available</small>
+            </div>
+        `;
+        
+        // Update like button state
+        const isLiked = productCard.querySelector('.like-btn')?.classList.contains('liked') || false;
+        const modalLikeBtn = document.getElementById('modalLikeBtn');
+        if (isLiked) {
+            modalLikeBtn.classList.remove('btn-outline-danger');
+            modalLikeBtn.classList.add('btn-danger');
+            modalLikeBtn.querySelector('span').textContent = 'Unlike';
+        } else {
+            modalLikeBtn.classList.remove('btn-danger');
+            modalLikeBtn.classList.add('btn-outline-danger');
+            modalLikeBtn.querySelector('span').textContent = 'Like';
+        }
+        
+        // Show modal
+        const modal = new bootstrap.Modal(document.getElementById('productModal'));
+        modal.show();
+        
+    } catch (error) {
+        console.error('Modal error:', error);
+        showToast('Failed to open product details', 'error');
+    }
+}
+
+// Modal button handlers
+function handleModalLike() {
+    if (currentProductId) {
+        handleLikeClick(currentProductId);
+        
+        // Update modal button
+        const btn = document.getElementById('modalLikeBtn');
+        if (btn.classList.contains('btn-danger')) {
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-outline-danger');
+            btn.querySelector('span').textContent = 'Like';
+        } else {
+            btn.classList.remove('btn-outline-danger');
+            btn.classList.add('btn-danger');
+            btn.querySelector('span').textContent = 'Unlike';
+        }
+    }
+}
+
+function handleModalCart() {
+    if (currentProductId) {
+        handleCartClick(currentProductId);
+    }
+}
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Initializing products page...');
+    
+    // Add event listeners to all product elements
+    document.querySelectorAll('.product-card').forEach(card => {
+        const productId = card.dataset.productId;
+        
+        // Card click (for modal)
+        card.addEventListener('click', (e) => handleCardClick(productId, e));
+        
+        // Like buttons
+        card.querySelectorAll('.like-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleLikeClick(productId);
+            });
+        });
+        
+        // Cart buttons  
+        card.querySelectorAll('.btn-cart').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleCartClick(productId);
+            });
+        });
+        
+        // View buttons
+        card.querySelectorAll('.btn-view, .view-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleViewClick(productId);
+            });
+        });
+    });
+    
+    // Modal button events
+    document.getElementById('modalLikeBtn')?.addEventListener('click', handleModalLike);
+    document.getElementById('modalCartBtn')?.addEventListener('click', handleModalCart);
+    
+    console.log('Event listeners added to all products');
+    
+    // Test connection
+    fetch('/user_stats')
+        .then(response => response.json())
+        .then(data => console.log('Connection test successful:', data))
+        .catch(error => console.error('Connection test failed:', error));
+});
+</script>
+{% endblock %}
